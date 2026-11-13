@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="FnNaBh4CpjPLGJvKIM3gdU">
+<head data-page-node-id="a5acXeOW11j32yZyQX3AVr">
+<meta charset="UTF-8" data-page-node-id="vhEODStZKj5Fhc8CUzTKz5">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="fNx5raI0k9iR39lzJfaVp5">
+<title>《同一个婚礼》—— EPP 患者视角交互体验</title>
+<style>
+  :root{
+    --ink:#333;
+    --mono-ink:#fff;
+    --blur:0px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Songti SC","Noto Serif SC","Noto Serif CJK SC","STSong","SimSun",serif;
+    background:#111;
+    overflow:hidden;
+    user-select:none;
+    cursor:default;
+  }
+  body.can-advance{cursor:pointer;}
+
+  #stage{
+    position:fixed;inset:0;
+    background:#f4f0e6;
+    transition:background 1.1s ease;
+    overflow:hidden;
+  }
+
+  /* ---------- 氛围特效层 ---------- */
+  #fx-glare{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at 50% 12%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.45) 32%, transparent 62%);
+    transition:opacity 1s ease;
+  }
+  #fx-glare.pulse{animation:glarePulse 2.6s ease-in-out infinite;}
+  @keyframes glarePulse{
+    0%,100%{opacity:.55;} 50%{opacity:1;}
+  }
+  #fx-vignette{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center, transparent 42%, var(--vig,#a03040) 130%);
+    transition:opacity 1.2s ease, background 1.2s ease;
+  }
+  #fx-grain{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    background-image:repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);
+  }
+  #stage.gray #fx-grain{opacity:.35;}
+
+  /* ---------- 内容面板 ---------- */
+  #panel{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;
+    padding:9vh 8vw 28vh;
+    transition:opacity .5s ease, transform .5s ease;
+    color:var(--ink);
+    overflow-y:auto;scrollbar-width:none;
+  }
+  #panel::-webkit-scrollbar{display:none;}
+  #panel.fade-out{opacity:0;}
+  #panel.shaking{animation:shake .12s linear infinite;}
+  @keyframes shake{
+    0%{transform:translate(0,0) rotate(0deg);}
+    25%{transform:translate(-7px,4px) rotate(-.6deg);}
+    50%{transform:translate(6px,-5px) rotate(.5deg);}
+    75%{transform:translate(-5px,-3px) rotate(-.4deg);}
+    100%{transform:translate(4px,5px) rotate(.6deg);}
+  }
+  #panel.spiral{animation:spiral 2s ease-in forwards;}
+  @keyframes spiral{
+    0%{transform:rotate(0deg) scale(1);opacity:1;}
+    55%{transform:rotate(65deg) scale(1.25);opacity:.85;}
+    100%{transform:rotate(160deg) scale(2.1);opacity:0;}
+  }
+
+  .scene-wrap{width:100%;max-width:36em;margin:auto 0;filter:blur(var(--blur));transition:filter 1s ease;}
+
+  .kicker{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.78rem;letter-spacing:.4em;text-indent:.4em;
+    opacity:.62;margin-bottom:2.2em;
+  }
+  .scene-text{
+    font-size:clamp(1rem,2.4vw,1.18rem);
+    line-height:2.15;letter-spacing:.06em;
+    white-space:pre-line;
+  }
+  .scene-text.emph{font-weight:600;}
+  .caption{
+    margin-top:2em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.85rem;letter-spacing:.3em;opacity:.55;
+  }
+
+  /* 对话气泡 */
+  .bubbles{margin-top:1.6em;display:flex;flex-direction:column;gap:.9em;filter:blur(var(--blur));}
+  .bubble{
+    max-width:82%;
+    align-self:flex-end;
+    background:rgba(0,0,0,.16);
+    border-radius:1.1em .25em 1.1em 1.1em;
+    padding:.85em 1.2em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(.86rem,2vw,.98rem);
+    line-height:1.85;letter-spacing:.04em;
+  }
+  .bubble .who{
+    display:block;font-size:.72rem;letter-spacing:.25em;opacity:.6;margin-bottom:.35em;
+  }
+  .bubble.left{align-self:flex-start;border-radius:.25em 1.1em 1.1em 1.1em;}
+
+  /* 他人心声（弱化、左置、如旁白低语） */
+  .sides{margin-top:1.5em;display:flex;flex-direction:column;gap:1em;filter:blur(var(--blur));}
+  .side{
+    max-width:30em;align-self:flex-start;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(.76rem,1.9vw,.87rem);
+    line-height:2.1;letter-spacing:.09em;
+    opacity:.58;border-left:2px solid currentColor;padding-left:1.1em;
+    white-space:pre-line;
+  }
+  .side .who{
+    display:block;font-size:.66rem;letter-spacing:.35em;opacity:.72;margin-bottom:.35em;
+  }
+
+  /* 内心独白 & 生理反应 */
+  #mono-box{
+    position:absolute;left:0;right:0;bottom:5vh;
+    display:flex;flex-direction:column;align-items:center;gap:.9em;
+    padding:0 8vw;pointer-events:none;
+    transition:opacity .8s ease;
+  }
+  .mono{
+    max-width:36em;
+    background:rgba(10,10,14,.42);
+    backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+    color:var(--mono-ink);
+    padding:1em 1.5em;border-radius:.4em;
+    font-size:clamp(.95rem,2.3vw,1.1rem);
+    line-height:2;letter-spacing:.08em;
+    white-space:pre-line;
+    text-align:center;
+  }
+  .physio{
+    color:var(--mono-ink);opacity:.72;
+    font-style:italic;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(.78rem,1.9vw,.9rem);
+    letter-spacing:.12em;text-align:center;
+    white-space:pre-line;
+  }
+  /* 文字颤抖，三档强度 */
+  .tremble-1{animation:trem1 .18s linear infinite;}
+  .tremble-2{animation:trem2 .12s linear infinite;}
+  .tremble-3{animation:trem3 .09s linear infinite;}
+  @keyframes trem1{0%,100%{transform:translate(0,0);}25%{transform:translate(.5px,-.5px);}75%{transform:translate(-.5px,.5px);}}
+  @keyframes trem2{0%,100%{transform:translate(0,0) skewX(0deg);}25%{transform:translate(1.5px,-1px) skewX(.6deg);}50%{transform:translate(-1px,1px);}75%{transform:translate(1px,1.5px) skewX(-.6deg);}}
+  @keyframes trem3{0%,100%{transform:translate(0,0) scale(1);}25%{transform:translate(2.5px,-1.5px) scale(1.008) skewX(1.2deg);}50%{transform:translate(-2px,1.5px) scale(.995);}75%{transform:translate(1.5px,2.5px) skewX(-1.2deg);}}
+
+  /* 提示 */
+  #hint{
+    position:absolute;bottom:3.6vh;left:0;right:0;
+    text-align:center;pointer-events:none;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.75rem;letter-spacing:.4em;text-indent:.4em;
+    color:var(--ink);opacity:0;transition:opacity .8s ease;
+  }
+  #hint.show{opacity:.45;}
+
+  /* ---------- 标题页 / 结尾页 ---------- */
+  .title-page{justify-content:center;text-align:center;}
+  .title-page h1{
+    font-size:clamp(2rem,7vw,3.2rem);font-weight:700;
+    letter-spacing:.22em;text-indent:.22em;margin-bottom:1.2em;
+  }
+  .title-page .sub{
+    font-size:clamp(.9rem,2.2vw,1.05rem);line-height:2.3;letter-spacing:.1em;
+    opacity:.78;white-space:pre-line;margin-bottom:3.2em;
+  }
+  .intro-text{
+    font-size:clamp(.88rem,2.1vw,1rem);line-height:2.4;letter-spacing:.08em;
+    opacity:.85;white-space:pre-line;margin:1em 0 2em;
+  }
+  .intro-tip{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.76rem;letter-spacing:.3em;text-indent:.3em;
+    opacity:.5;margin-bottom:2.8em;
+  }
+  .btn{
+    display:inline-block;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.95rem;letter-spacing:.35em;text-indent:.35em;
+    padding:.95em 2.4em;border-radius:2em;
+    border:1px solid currentColor;background:transparent;color:inherit;
+    cursor:pointer;transition:opacity .3s ease, transform .3s ease;
+  }
+  .btn:hover{transform:translateY(-2px);opacity:.85;}
+  .btn-row{display:flex;gap:1.2em;flex-wrap:wrap;justify-content:center;}
+
+  .final-q{justify-content:center;text-align:center;}
+  .final-q .q1{font-size:clamp(1.5rem,4.5vw,2.1rem);letter-spacing:.3em;text-indent:.3em;font-weight:700;margin-bottom:1.6em;}
+  .final-q .q2{font-size:clamp(1rem,2.6vw,1.2rem);line-height:2.4;letter-spacing:.08em;opacity:.85;white-space:pre-line;margin-bottom:2.4em;}
+  .final-q .q3{font-size:clamp(1.3rem,4vw,1.7rem);letter-spacing:.2em;text-indent:.2em;font-weight:700;margin-bottom:3em;}
+
+  /* ---------- 知识卡片 ---------- */
+  #knowledge{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(8,12,22,.96);
+    color:#dfe6f2;
+    display:none;overflow-y:auto;
+    padding:8vh 8vw;
+    animation:fadeIn .6s ease;
+  }
+  #knowledge.show{display:block;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  #knowledge .inner{max-width:42em;margin:0 auto;}
+  #knowledge h2{font-size:1.5rem;letter-spacing:.2em;margin-bottom:1.5em;text-align:center;}
+  #knowledge h3{font-size:1.02rem;letter-spacing:.15em;margin:2em 0 .8em;color:#9db8e8;}
+  #knowledge p,#knowledge li{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.92rem;line-height:2.1;letter-spacing:.05em;opacity:.88;
+  }
+  #knowledge ul{padding-left:1.4em;}
+  #knowledge .note{
+    margin-top:2.5em;padding:1.2em 1.4em;border:1px solid rgba(157,184,232,.35);border-radius:.5em;
+    font-size:.85rem;
+  }
+  #knowledge .src{
+    margin-top:2em;font-size:.78rem;opacity:.5;line-height:2;
+  }
+  #knowledge .close{
+    margin:3em auto 0;display:block;
+  }
+
+  /* 音乐开关 */
+  #mute{
+    position:fixed;top:16px;right:16px;z-index:60;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.74rem;letter-spacing:.2em;text-indent:.2em;
+    color:#e8e8e8;background:rgba(20,20,24,.45);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:2em;padding:.5em 1.2em;cursor:pointer;
+    opacity:.5;transition:opacity .3s ease;backdrop-filter:blur(4px);
+  }
+  #mute:hover{opacity:1;}
+
+  @media (max-width:600px){
+    #panel{padding:8vh 7vw 26vh;}
+    .bubble{max-width:94%;}
+    #mono-box{bottom:6vh;}
+  }
+</style>
+</head>
+<body data-page-node-id="bZVKoiMjC2XmBpWePKNDqZ">
+<div id="stage" data-page-node-id="aQi4Qi34VwjUzB6NhhxOzJ">
+  <div id="fx-glare" data-page-node-id="dh9BD14uMXlW3kTZqlzDQc"></div>
+  <div id="fx-vignette" data-page-node-id="XUXJPSQhtnTvYfu8x4BAWb"></div>
+  <div id="fx-grain" data-page-node-id="KQB9IwYCHRAcJUqIJ23DgN"></div>
+  <div id="panel" data-page-node-id="f9bR3Aogxnz0sFUsYKW8Xu"></div>
+  <div id="mono-box" data-page-node-id="bsS4HdIy2UgGLFf61CkNtI"></div>
+  <div id="hint" data-page-node-id="4Ws39zxqgyWhFR8CrybHbw">轻触 · 继续</div>
+  <button id="mute" onclick="toggleMute(event)">♪ 音乐 开</button>
+</div>
+
+<div id="knowledge" data-page-node-id="ReH5rvisyQzy5FLsPQBqvM">
+  <div class="inner" data-page-node-id="MdG27cNXKqT6JTm3Dh7ll0">
+    <h2 data-page-node-id="BpgiiUv65x6OVpFJRFpV6c">了解 EPP</h2>
+    <h3 data-page-node-id="mNrWUJsAd2tks7OspEvk2b">什么是 EPP（红细胞生成性原卟啉症）？</h3>
+    <p data-page-node-id="QJNU8Vx9DPKkhOQvVA5AmT">EPP 是一种罕见的遗传性代谢疾病。患者体内缺乏一种关键的酶，导致原卟啉在血液和皮肤中积累。原卟啉在光照下会发生光化学反应，损伤皮肤组织——这就是"光毒反应"。</p>
+    <h3 data-page-node-id="86fZYDIciLII98A0mJHha1">主要症状</h3>
+    <ul data-page-node-id="nN4xA4Dcqwt7BekDj2metW">
+      <li data-page-node-id="9dlIFSECU78htDR1dD4kzU">即使短暂暴露在阳光下（几分钟到几十分钟），暴露的皮肤就会出现剧烈疼痛和灼烧感</li>
+      <li data-page-node-id="ysXsbSbulBHlKZmkTlJpVs">皮肤红肿、水肿</li>
+      <li data-page-node-id="x7DNW2v5rSZkjmGsQt5cDJ">反复的光敏反应会导致皮肤增厚、出现瘢痕，看起来像"皮革"</li>
+      <li data-page-node-id="WuZFStGL0aAVBI7RfEdnqt">长期严格避光导致维生素 D 严重缺乏，引发骨质疏松、骨折风险增加</li>
+    </ul>
+    <h3 data-page-node-id="Y0ccOxJh3tjyEkABqBBv2Y">患者的日常挑战</h3>
+    <ul data-page-node-id="BH5gtyo5nVhCxBLrgTsr6Z">
+      <li data-page-node-id="1ugx3XozCJ96EFX6yIqscO">必须全年严格防晒：长袖、手套、帽子、防晒霜</li>
+      <li data-page-node-id="dXlJPuEGRvBv1pLgAFqYAU">即使在室内，窗户透进的阳光也可能引发症状</li>
+      <li data-page-node-id="oZnjYqC0qySg2ZKCxPMNK7">因为长期遮盖和外观改变，容易陷入社交孤立</li>
+      <li data-page-node-id="cGFMFbFMLRZRZ8dWDCnMmF">需要终身补充维生素 D</li>
+    </ul>
+    <div class="note" data-page-node-id="H2itX8clH9WSsbI2iWXsL4">这个故事基于真实的医学事实和患者经历，但具体情节为艺术创作。每位 EPP 患者的症状严重程度不同——也有很多患者与你我一样，只是希望"正常地"出现在重要的人身边。</div>
+    <p class="src" data-page-node-id="I9I2mCUwcQpjo9pdVpXUCB">主要信息来源：Journal of Clinical Endocrinology &amp; Metabolism · EPP 患者骨密度研究（2025）；诺华公司 EPP 患者自述《No longer living in fear》等公开资料。</p>
+    <button class="btn close" onclick="closeKnowledge()" data-page-node-id="wk6IFMja9KevzUJxjUCnq6">返 回</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   《同一个婚礼》
+   机制：场景推进归观众（点击），视角跳转归作品（自动）。
+   每个时刻：普通视角停留 dwell 毫秒 → 无预警切入患者视角。
+   ========================================================= */
+
+const SCENES = [
+  /* ---------- 标题页 / 前言 ---------- */
+  {type:"title", bg:"linear-gradient(180deg,#f6f1e4,#efe7d3)", ink:"#3a352c"},
+  {type:"intro", bg:"linear-gradient(180deg,#f2ede0,#e9e1cd)", ink:"#3a352c"},
+
+  /* ---------- 第一幕：婚礼（双视角） ---------- */
+  // M1 到达
+  {pair:true, dwell:4200,
+   normal:{bg:"linear-gradient(180deg,#f9eec6,#f4dda2)", ink:"#4a3d1e",
+     kicker:"下午 2:30",
+     body:"从停车场通往草坪的小路。\n白色拱门立在远处，座椅排成整齐的弧线，鲜花缀在椅背之间。\n阳光穿过树叶洒下来，光影斑驳。空气里是青草和花香。"},
+   patient:{stage:1,
+     body:"阳光比记忆里更晃眼。天空的蓝，泛着一层白。",
+     mono:"今天一定要表现得正常一点。\n不能让他觉得我很奇怪。\n\n这套西装是他陪我挑的。他不知道，\n这身\u201c体面\u201d，对我是什么。",
+     physio:"暂无明显不适。"}},
+
+  // M2 走近
+  {pair:true, dwell:4000,
+   normal:{bg:"linear-gradient(180deg,#f9e9bd,#f3d896)", ink:"#4a3d1e",
+     body:"宾客们三三两两站在阳光下寒暄，有人整理领带，有人提着裙摆笑。\n孩子们跑过草坪，笑声散在风里。"},
+   patient:{stage:1,
+     body:"你低下头。\n手背暴露在阳光里，皮肤开始泛起不正常的红。",
+     mono:"阳光好刺眼……应该没事的，就一会儿。\n\n出门前涂了两遍防晒霜。\n可那对别人是保护，对我只是安慰剂。",
+     physio:"皮肤开始有轻微的刺痛感。"}},
+
+  // M3 入座
+  {pair:true, dwell:3600,
+   normal:{bg:"linear-gradient(180deg,#fae8b8,#f2d48c)", ink:"#4a3d1e",
+     kicker:"2:35",
+     body:"你在白色折叠椅上坐下。\n身边的宾客盛装打扮，轻声交谈。\n拱门上的鲜花在风里轻轻晃。"},
+   patient:{stage:2,
+     body:"视野的边缘泛起一层淡粉色，像劣质滤镜。\n落在手臂上的那一小块阳光，正在发烫。",
+     mono:"皮肤越来越痛了，\n像被针扎一般。\n\n把双手藏进口袋。微笑。点头。\n\u201c若无其事\u201d这门课，我修了很多年。",
+     physio:"双手开始轻微颤抖。"}},
+
+  // M4 等待
+  {pair:true, dwell:3400,
+   normal:{bg:"linear-gradient(180deg,#f9e5ae,#f1cf82)", ink:"#4a3d1e",
+     body:"有人摇着扇子，有人端着冰饮。\n摄影师穿行在宾客中间，快门声混着笑闹声。\n一切都刚刚好。"},
+   patient:{stage:2,
+     body:"你看向自己的手。\n手背红肿，几颗小水泡正在阳光下透亮。",
+     mono:"太疼了，皮肤也在发热……坚持住，马上就开始了。\n\n他只知道我\u201c怕晒\u201d。\n我从没告诉过他，是这样的疼。",
+     physio:"心跳开始加速，呼吸变得急促。"}},
+
+  // M5 音乐变化
+  {pair:true, dwell:3000,
+   normal:{bg:"linear-gradient(180deg,#fbf0cd,#f4dd9a)", ink:"#4a3d1e",
+     caption:"仪式即将开始。",
+     body:"音乐换了。\n宾客们安静下来，齐刷刷转头看向过道入口。\n有人举起手机。"},
+   patient:{stage:3,
+     body:"暗红色从视野四周涌进来。\n新人即将出现的过道，在红色光晕里扭曲。",
+     mono:"撑住……\n我一定要看到他们交换誓言……\n\n数心跳。数风声。数还能撑几分钟。\n数到零之前，谁也不许发现。",
+     physio:"剧烈的灼烧感遍布全身暴露的皮肤。\n一阵眩晕。"}},
+
+  // M6 新娘走来
+  {pair:true, dwell:2800,
+   normal:{bg:"linear-gradient(180deg,#fdf3d2,#f6df9e)", ink:"#4a3d1e",
+     body:"新娘挽着父亲的手臂缓缓走来。\n阳光洒在婚纱上，闪闪发亮。\n前排有人开始拭泪。"},
+   patient:{stage:3,
+     body:"整个世界沉进深红色里。\n那一点白色婚纱在红雾中央，\n像烧穿视网膜的一个洞。",
+     mono:"好痛……好痛……看不清了……\n\n他排练求婚那晚，半夜打电话给我，声音在抖。\n今天这么亮的她，值得他那样。",
+     physio:"皮肤如同被火焰灼烧。\n双手肿胀得握不拢。"}},
+
+  // M7 拱门下
+  {pair:true, dwell:2400,
+   normal:{bg:"linear-gradient(180deg,#fff6d8,#f2d489)", ink:"#4a3d1e",
+     body:"新人并肩站在拱门下，十指相扣。\n阳光从他们背后照过来，轮廓镀着金边。\n整个场地安静得能听见风。"},
+   patient:{stage:4,
+     body:"深红几乎吞掉了所有颜色。\n只剩下两团模糊的人影，\n和一阵阵涌上来的黑。",
+     mono:"再撑一分钟。就一分钟。\n看完这一分钟，怎样都行……\n\n不……不能……\n不能倒下……",
+     physio:"意识开始模糊。心悸剧烈。\n疼痛到达顶点。"}},
+
+  // M8 誓言 → 晕厥
+  {pair:true, dwell:3800, faint:true,
+   normal:{bg:"linear-gradient(180deg,#fdf5d8,#f3da96)", ink:"#4a3d1e",
+     bubbles:[
+       {who:"主持人", text:"新郎，你是否愿意娶身边这位女士，无论贫穷还是富有，疾病还是健康，都爱她、尊重她，直到永远？"},
+       {who:"新郎", text:"我愿意。"}
+     ],
+     caption:"掌声响起。",
+     sides:[{who:"邻座宾客", text:"我旁边这位先生一直在冒冷汗，脸色好差……\n要不要叫人？"}]},
+   patient:{stage:4, faint:true,
+     mono:"\u201c无论疾病还是健康……\u201d\n\n誓言里，\u201c疾病\u201d是被欢迎的。\n可我的病，只能藏在西装底下，\n见不得光。\n\n对不起……对不起……"}},
+
+  /* ---------- 黑屏 ---------- */
+  {single:true, bg:"#000", ink:"#6f6a62", auto:2600, mood:"silent",
+   body:"一段时间后……", faint_after:true},
+
+  /* ---------- 第二幕：医院 ---------- */
+  {single:true, bg:"linear-gradient(180deg,#eef2f6,#d6dfe7)", ink:"#2e3a44", mood:"cold",
+   kicker:"傍晚",
+   body:"视线从一片模糊里慢慢聚焦。\n白色的天花板。吊灯。输液管。\n窗外是傍晚的光——很柔和，不烫。",
+   mono:"这里是……医院？",
+   physio:"远处的脚步声。仪器轻微的嘀嘀声。"},
+
+  {single:true, bg:"linear-gradient(180deg,#ebf0f4,#d2dbe4)", ink:"#2e3a44", mood:"cold",
+   body:"病房里站满了人。\n几个陌生面孔站在离床最远的地方，眼神躲闪，又忍不住打量。\n新娘站在床边，眼眶红肿。\n新郎站在她身后半步，面无表情。",
+   bubbles:[
+     {who:"陌生宾客", text:"你看他手都肿了，还有那么多水泡……"},
+     {who:"陌生宾客", text:"小声点。"},
+     {who:"陌生宾客", text:"还不让人说了？你看他手上的瘢痕，都像皮革了……"}
+   ]},
+
+  {single:true, bg:"linear-gradient(180deg,#e6ecf1,#cdd7e0)", ink:"#2e3a44", mood:"cold",
+   body:"你低下头。\n双手严重红肿，布满水泡，有些已经破了。\n旧瘢痕和新伤叠在一起。",
+   mono:"他们在说什么……\n他们在看我……"},
+
+  {single:true, bg:"linear-gradient(180deg,#ecf0f2,#d9e0e2)", ink:"#2e3a44", mood:"cold",
+   body:"她俯下身，握住你红肿的手。\n泪水滴在你的手背上，烫得像另一场灼伤。",
+   bubbles:[{who:"新娘", text:"我不怪你。你想体体面面地来，我知道的。"}],
+   sides:[{who:"新娘", text:"他要是早告诉我……我宁愿把婚礼搬进室内。\n可为什么，一个字都没提。\n\n是我们哪里让他觉得，\n连\u201c说出来\u201d都不可以？"}],
+   mono:"好意……\n我毁掉了一切……"},
+
+  {single:true, bg:"linear-gradient(180deg,#e2e8ee,#c8d2dc)", ink:"#26313b", mood:"cold",
+   body:"新郎盯着你们握在一起的手。\n嘴唇抿成一条线，拳头微微收紧。\n他没有说话。\n沉默，比任何话都重。",
+   sides:[{who:"新郎", text:"他知道。他什么都知道。\n知道不能晒，还什么防护都不做，\n就站在我婚礼的最前排。\n\n为什么？为什么偏偏是今天？"}],
+   mono:"他知道的。他只知道我\u201c怕晒\u201d——\n我从来没告诉过他，是这样的疼。\n我怕他觉得我矫情，就笑着说没事。\n\n他在怪我……他一定很生气……"},
+
+  {single:true, bg:"linear-gradient(180deg,#eef0ea,#dfe3d8)", ink:"#3a4030", mood:"cold",
+   body:"新娘松开手，退到一边。\n一位不太熟的朋友走到床边坐下，\n轻轻地、小心地抱住你——避开了受伤的手臂。\n\n没有说话。",
+   sides:[{who:"那位朋友", text:"我不知道发生了什么，也不问。\n只是觉得，这个时候，\n总得有人坐在床边。"}]},
+
+  {single:true, bg:"linear-gradient(180deg,#171d24,#0e1218)", ink:"#c6cfd8", mood:"sad",
+   body:"肩膀在抖。眼泪无声地掉。\n病房里的人影一个个模糊、离开，\n只剩床头灯的一小圈光。",
+   mono:"如果包裹严实一点，是不是就不会这样？\n是不是不参加，才是更好的选择……\n我为什么要去……为什么……",
+   physio:"剧痛仍在蔓延。\n但比起身体的疼，更疼的是别的地方。"},
+
+  /* ---------- 第三幕：饭店 ---------- */
+  {single:true, bg:"linear-gradient(180deg,#f3ecdb,#e9dfc6)", ink:"#463c2a", mood:"neutral",
+   kicker:"三个月后",
+   body:"餐厅的灯光很暖。\n家人围坐的桌上杯盘狼藉，话题散尽。\n你的手上还留着淡淡的瘢痕，但已经愈合。\n\n你起身，走向前台买单。"},
+
+  {single:true, bg:"linear-gradient(180deg,#eee6d3,#ddd2ba)", ink:"#40382a", mood:"neutral",
+   body:"穿过餐桌之间的过道时，你停住了。\n\n斜对角的卡座里，一个背影。\n他正和另一个人坐着聊天。\n\n你的脚步钉在原地。",
+   mono:"那是……他？"},
+
+  {single:true, bg:"linear-gradient(180deg,#e8dfcc,#d4c8ae)", ink:"#3a332a", mood:"neutral",
+   body:"你朝那个背影走过去。\n三米。两米。\n他没有回头，正说着什么，语气里带着你不熟悉的火气。\n\n周围的声音，开始退潮。"},
+
+  {single:true, bg:"#d8d8d8", ink:"#1e1e1e", gray:true, mood:"silent",
+   body:"所有声音突然消失。\n只剩他的声音，一个字一个字，砸下来。",
+   bubbles:[
+     {who:"他", text:"他不能接触阳光，还不做防晒——他肯定是故意毁掉我的婚礼的！"},
+     {who:"他", text:"反正这个玩笑，我接受不了。"},
+     {who:"同事", text:"……还有这种事？那确实，换我我也咽不下这口气。"}
+   ]},
+
+  {single:true, bg:"#d2d2d2", ink:"#141414", gray:true, shake:true, mood:"silent",
+   body:"嗡——。\n\n他的侧脸和同事的脸，\n开始扭曲、重影。"},
+
+  {single:true, bg:"#c9c9c9", ink:"#101010", gray:true, mood:"silent",
+   body:"你没有倒下。\n你只是站在原地，一动不动，像被钉进地板。\n\n手里的手机滑下去，砸在地毯上。\n没有声音。",
+   mono:"原来在他眼里，\n我是这样的。"},
+
+  {single:true, bg:"linear-gradient(180deg,#71767c,#5a5f65)", ink:"#e8eaec", mood:"tense1",
+   body:"他起身了。\n回头扫了你一眼——那种眼神，\n像在看一个陌生的、蓄意捣乱的人。\n\n他从你身边走过去，肩膀几乎擦到你。\n头也不回。买单。出门。",
+   sides:[
+     {who:"那位同事", text:"他站起来了。刚才附和得最快的那个人，\n此刻朝你跑过来。"},
+     {who:"他", text:"他始终没有回头。\n也许，是不敢。"}
+   ]},
+
+  /* ---------- 第四幕：回家路与结尾 ---------- */
+  {single:true, bg:"linear-gradient(180deg,#16203a,#0a101f)", ink:"#cfd8ea", mood:"sad",
+   body:"夜里的街道。\n路灯把影子拉得很长。\n行人从你身边流过，模糊成一片。",
+   echo:["肯定是故意毁掉我的婚礼的……","故意的……","毁掉……"]},
+
+  {single:true, bg:"linear-gradient(180deg,#121a30,#080d1a)", ink:"#c3cde2", mood:"sad",
+   body:"你停下来，站在路灯下。\n\n泪水无声地滑过下巴，滴在地上。\n没有声音。\n\n表情麻木。眼神空掉。\n\n两个声音，在脑子里打架。",
+   sides:[{who:"另一个声音，很轻", text:"\u201c我不怪你。你想体体面面地来，我知道的。\u201d"}]},
+
+  {single:true, bg:"linear-gradient(180deg,#0d1526,#070c18)", ink:"#dfe6f2", mood:"silent",
+   type:"final"},
+];
+
+/* =========================================================
+   背景音乐（WebAudio 合成，无外部音频文件）
+   ========================================================= */
+const CHORDS = {
+  warm:   {f:[130.81,196.00,246.94,329.63], type:"sine",     g:.045},           // 婚礼·温暖
+  tense1: {f:[110.00,146.83,220.00,233.08], type:"sawtooth", g:.028, lp:420},    // 患者一阶·隐约不安
+  tense2: {f:[98.00,103.83,196.00,207.65],  type:"sawtooth", g:.032, lp:330},    // 二阶·刺痛
+  tense3: {f:[87.31,92.50,174.61,185.00],   type:"sawtooth", g:.036, lp:260, hb:820}, // 三阶+心跳
+  tense4: {f:[73.42,77.78,155.56],          type:"sawtooth", g:.042, lp:200, hb:600}, // 四阶+心跳加快
+  cold:   {f:[130.81,155.56,233.08],        type:"sine",     g:.028},           // 医院·冷
+  neutral:{f:[146.83,220.00,293.66],        type:"sine",     g:.03},            // 饭店·日常
+  sad:    {f:[110.00,164.81,246.94,329.63], type:"sine",     g:.038},           // 结尾·悲伤
+  silent: null,
+};
+
+const Music = {
+  ctx:null, master:null, voices:[], mode:null, hbTimer:null,
+  muted:false,
+  ensure(){
+    if(!this.ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return false;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state === "suspended") this.ctx.resume();
+    return true;
+  },
+  set(mode){
+    if(mode === undefined || mode === null) return;
+    if(!this.ensure()) return;
+    if(this.mode === mode) return;
+    this.mode = mode;
+    const t = this.ctx.currentTime;
+    // 旧声部淡出
+    this.voices.forEach(v=>{
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(v.g.gain.value, t);
+      v.g.gain.linearRampToValueAtTime(0.0001, t+1.8);
+      try{ v.o.stop(t+2.0); }catch(e){}
+    });
+    this.voices = [];
+    this.stopHeartbeat();
+    const ch = CHORDS[mode];
+    if(ch){
+      ch.f.forEach(f=>{
+        const o = this.ctx.createOscillator();
+        o.type = ch.type;
+        o.frequency.value = f * (1 + (Math.random()-.5)*0.004); // 轻微失谐，避免"电子味"
+        const g = this.ctx.createGain();
+        g.gain.value = 0.0001;
+        let head = g;
+        if(ch.lp){
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = "lowpass"; lp.frequency.value = ch.lp;
+          g.connect(lp); head = lp;
+        }
+        o.connect(g); head.connect(this.master);
+        o.start();
+        g.gain.linearRampToValueAtTime(ch.g, t + 2.4); // 缓慢淡入
+        this.voices.push({o,g});
+      });
+      if(ch.hb) this.startHeartbeat(ch.hb);
+    }
+    if(!this.muted){
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.linearRampToValueAtTime(0.15, t + 1.2);
+    }
+  },
+  startHeartbeat(intervalMs){
+    this.stopHeartbeat();
+    const beat = ()=>{
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      o.type = "sine"; o.frequency.value = 52;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.22);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t+0.25);
+    };
+    beat();
+    this.hbTimer = setInterval(beat, intervalMs);
+  },
+  stopHeartbeat(){
+    if(this.hbTimer){ clearInterval(this.hbTimer); this.hbTimer = null; }
+  },
+  toggle(){
+    if(!this.ensure()) return false;
+    this.muted = !this.muted;
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 0.15, t + 0.6);
+    return this.muted;
+  },
+  silence(){
+    if(this.ctx && !this.muted){
+      const t = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.linearRampToValueAtTime(0.0001, t + 1.0);
+    }
+    this.stopHeartbeat();
+    this.mode = "silent";
+  }
+};
+
+function toggleMute(e){
+  e.stopPropagation();
+  const muted = Music.toggle();
+  document.getElementById("mute").textContent = muted ? "♪ 音乐 关" : "♪ 音乐 开";
+}
+
+/* ---------- 渲染引擎 ---------- */
+const stage = document.getElementById("stage");
+const panel = document.getElementById("panel");
+const monoBox = document.getElementById("mono-box");
+const hint = document.getElementById("hint");
+const glare = document.getElementById("fx-glare");
+const vig = document.getElementById("fx-vignette");
+
+let idx = 0;
+let lock = false;
+let pendingTimer = null;
+let canClick = false;
+
+function esc(s){return s;}
+
+function clearMono(){monoBox.innerHTML="";monoBox.style.opacity=0;}
+
+function applyAtmos(p){
+  stage.style.background = p.bg || "#111";
+  document.documentElement.style.setProperty("--ink", p.ink || "#333");
+  document.documentElement.style.setProperty("--mono-ink", p.monoInk || "#f4f1ea");
+  document.documentElement.style.setProperty("--blur", (p.blur||0)+"px");
+  document.documentElement.style.setProperty("--vig", p.vigColor || "#a03040");
+  vig.style.opacity = p.vig || 0;
+  stage.classList.toggle("gray", !!p.gray);
+  if(p.glare){
+    glare.style.opacity = p.glare;
+    glare.classList.add("pulse");
+  }else{
+    glare.style.opacity = 0;
+    glare.classList.remove("pulse");
+  }
+}
+
+function renderBubbles(list){
+  if(!list) return "";
+  return `<div class="bubbles">` + list.map(b=>
+    `<div class="bubble">${b.who?`<span class="who">${esc(b.who)}</span>`:""}${esc(b.text)}</div>`
+  ).join("") + `</div>`;
+}
+
+function renderSides(list){
+  if(!list) return "";
+  return `<div class="sides">` + list.map(s=>
+    `<div class="side">${s.who?`<span class="who">${esc(s.who)}</span>`:""}${esc(s.text)}</div>`
+  ).join("") + `</div>`;
+}
+
+function showPanel(p, onDone){
+  lock = true; canClick = false;
+  hint.classList.remove("show");
+  panel.classList.add("fade-out");
+  clearTimeout(pendingTimer);
+
+  setTimeout(()=>{
+    panel.className = p.shake ? "shaking" : "";
+    panel.classList.remove("fade-out");
+    panel.style.transform = "";
+    applyAtmos(p);
+    if(p.mood) Music.set(p.mood);
+
+    if(p.type==="title"){
+      panel.innerHTML = `
+        <div class="scene-wrap title-page">
+          <h1>同一个婚礼</h1>
+          <div class="sub">这是一个关于选择与误解的故事。\n你将看到同一场婚礼的两种视角。</div>
+          <button class="btn" id="start-btn">继续</button>
+        </div>`;
+      document.getElementById("start-btn").addEventListener("click", e=>{
+        e.stopPropagation(); next();
+      });
+      lock = false;
+      return;
+    }
+
+    if(p.type==="intro"){
+      panel.innerHTML = `
+        <div class="scene-wrap title-page">
+          <div class="kicker">写在前面</div>
+          <div class="intro-text">有一种病叫 EPP（红细胞生成性原卟啉症）。\n阳光对普通人意味着温暖，\n对患者意味着：暴露几分钟，剧烈的灼痛就开始了。\n\n你将看到的，是同一场婚礼的两种视角——\n普通人的，和患者的。\n视角什么时候切换，不归你决定。\n就像疼痛，从不提前打招呼。\n\n患者没有告诉任何人他病了。\n请留意每个人心里，各自在想什么。</div>
+          <div class="intro-tip">建议找一个安静的角落 · 戴上耳机</div>
+          <button class="btn" id="start-btn">开始体验</button>
+        </div>`;
+      document.getElementById("start-btn").addEventListener("click", e=>{
+        e.stopPropagation(); next();
+      });
+      Music.set("warm");
+      lock = false;
+      return;
+    }
+
+    if(p.type==="final"){
+      panel.innerHTML = `
+        <div class="scene-wrap final-q">
+          <div class="q1">同一个选择</div>
+          <div class="q2">在患者眼中，是爱与渴望；\n在旁人眼中，是自私与破坏。</div>
+          <div class="q3">谁才是对的？</div>
+          <div class="btn-row">
+            <button class="btn" onclick="openKnowledge(event)">了解更多关于 EPP</button>
+            <button class="btn" onclick="restart(event)">重新体验</button>
+          </div>
+        </div>`;
+      clearMono();
+      lock = false;
+      return;
+    }
+
+    // 常规面板
+    panel.innerHTML = `
+      <div class="scene-wrap">
+        ${p.kicker?`<div class="kicker">${esc(p.kicker)}</div>`:""}
+        ${p.body?`<div class="scene-text${p.emph?" emph":""}">${esc(p.body)}</div>`:""}
+        ${p.caption?`<div class="caption">${esc(p.caption)}</div>`:""}
+      </div>
+      ${renderBubbles(p.bubbles)}
+      ${renderSides(p.sides)}`;
+
+    // 内心独白 / 生理反应
+    monoBox.style.opacity = 0;
+    if(p.mono || p.physio){
+      monoBox.innerHTML =
+        (p.mono?`<div class="mono${p.tremble?" tremble-"+p.tremble:""}">${esc(p.mono)}</div>`:"")+
+        (p.physio?`<div class="physio">${esc(p.physio)}</div>`:"");
+      requestAnimationFrame(()=>{monoBox.style.opacity=1;});
+    }else clearMono();
+
+    // 患者独白颤抖强度（按痛苦阶段）
+    if(p.pair==="patient"){
+      const t = p.stage>=4?3:(p.stage===3?2:(p.stage===2?1:0));
+      const m = panel.parentElement; // noop
+    }
+
+    if(p.echo){
+      monoBox.style.opacity = 0;
+      monoBox.innerHTML = p.echo.map((t,i)=>
+        `<div class="mono" style="opacity:${.85-i*.22};font-size:${1-i*.1}em">${esc(t)}</div>`).join("");
+      requestAnimationFrame(()=>{monoBox.style.opacity=1;});
+    }
+
+    setTimeout(()=>{
+      lock = false;
+      if(p.auto){
+        pendingTimer = setTimeout(next, p.auto);
+      }else{
+        canClick = true;
+        setTimeout(()=>{ if(canClick) hint.classList.add("show"); }, 1200);
+      }
+    }, 150);
+  }, 520);
+}
+
+/* 视角跳转：普通 → 患者（不受观众控制） */
+function showPair(scene){
+  lock = true; canClick = false;
+  hint.classList.remove("show");
+  panel.classList.add("fade-out");
+
+  setTimeout(()=>{
+    // 普通视角
+    const np = Object.assign({pair:"normal"}, scene.normal);
+    applyAtmos(np);
+    Music.set(np.mood || "warm");
+    panel.className = "";
+    panel.classList.remove("fade-out");
+    panel.innerHTML = `
+      <div class="scene-wrap">
+        ${np.kicker?`<div class="kicker">${esc(np.kicker)}</div>`:""}
+        ${np.body?`<div class="scene-text">${esc(np.body)}</div>`:""}
+        ${np.caption?`<div class="caption">${esc(np.caption)}</div>`:""}
+      </div>
+      ${renderBubbles(np.bubbles)}
+      ${renderSides(np.sides)}`;
+    clearMono();
+
+    pendingTimer = setTimeout(()=>{
+      // 无预警切入患者视角
+      const pp = Object.assign({pair:"patient", monoInk:"#f4f1ea"}, scene.patient);
+      // 按阶段配置氛围
+      const st = pp.stage||1;
+      if(st===1){ pp.vig=0; pp.glare=.65; pp.blur=0; pp.monoInk="#eef3f8"; }
+      if(st===2){ pp.vig=.38; pp.vigColor="#d24a5e"; pp.glare=.3; pp.blur=0; pp.monoInk="#fbeef0"; }
+      if(st===3){ pp.vig=.55; pp.vigColor="#5a0d12"; pp.glare=.12; pp.blur=0; }
+      if(st>=4){ pp.vig=.72; pp.vigColor="#000"; pp.glare=0; pp.blur=0; }
+      pp.tremble = st>=4?3:(st===3?2:(st===2?1:0));
+
+      applyAtmos(pp);
+      Music.set(({1:"tense1",2:"tense2",3:"tense3",4:"tense4"})[st] || "tense1");
+      panel.innerHTML = `
+        <div class="scene-wrap">
+          ${pp.body?`<div class="scene-text">${esc(pp.body)}</div>`:""}
+        </div>`;
+
+      if(pp.mono || pp.physio){
+        monoBox.innerHTML =
+          (pp.mono?`<div class="mono tremble-${pp.tremble||0}">${esc(pp.mono)}</div>`:"")+
+          (pp.physio?`<div class="physio">${esc(pp.physio)}</div>`:"");
+        monoBox.style.opacity=1;
+      }
+
+      if(pp.faint){
+        // 晕厥：摇晃 → 旋转 → 黑
+        setTimeout(()=>{ panel.classList.add("shaking"); }, 900);
+        setTimeout(()=>{
+          panel.classList.remove("shaking");
+          panel.classList.add("spiral");
+        }, 2100);
+        setTimeout(()=>{
+          panel.classList.remove("spiral");
+          stage.style.background = "#000";
+          applyAtmos({bg:"#000", ink:"#6f6a62"});
+          Music.silence();
+          panel.innerHTML = `<div class="scene-wrap"><div class="scene-text" style="text-align:center;opacity:.7">……</div></div>`;
+          clearMono();
+        }, 3900);
+        pendingTimer = setTimeout(()=>{ idx++; play(); }, 5200);
+      }else{
+        lock = false; canClick = true;
+        setTimeout(()=>{ if(canClick) hint.classList.add("show"); }, 1000);
+      }
+    }, scene.dwell);
+  }, 520);
+}
+
+function play(){
+  const scene = SCENES[idx];
+  if(!scene) return;
+  if(scene.pair){ showPair(scene); return; }
+  showPanel(scene);
+}
+
+function next(){
+  if(lock) return;
+  idx++;
+  play();
+}
+
+function restart(e){
+  if(e) e.stopPropagation();
+  document.getElementById("knowledge").classList.remove("show");
+  idx = 0;
+  play();
+}
+
+function openKnowledge(e){
+  if(e) e.stopPropagation();
+  document.getElementById("knowledge").classList.add("show");
+}
+function closeKnowledge(){
+  document.getElementById("knowledge").classList.remove("show");
+}
+
+/* 输入：点击 / 触摸 / 键盘 */
+stage.addEventListener("click", ()=>{ if(canClick && !lock) next(); });
+document.addEventListener("keydown", e=>{
+  if(["Space","Enter","ArrowRight","ArrowDown"].includes(e.code)){
+    e.preventDefault();
+    if(canClick && !lock) next();
+  }
+});
+
+play();
+</script>
+</body>
+</html>
