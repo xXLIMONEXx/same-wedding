@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="mp3tcaa7PV9VxigwCAE84F">
+<head data-page-node-id="McO2rU0Rbdb7jYqAOI4x26">
+<meta charset="UTF-8" data-page-node-id="HVbXG7CXRwo0cmknbj9TPw">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="EdOIFNzMBH75CtC0ypiV7s">
+<title>《同一个婚礼 · The Same Wedding》—— EPP 展览交互体验</title>
+<!--GF_RUNTIME-->
+<style>
+  /* ============ 纯白设计系统 Design Tokens ============ */
+  :root{
+    --bg:#ffffff;          /* 全站唯一基底 */
+    --bg-soft:#fafaf8;
+    --ink:#1c1a17;         /* 主墨色 */
+    --ink-2:#56524b;       /* 次级 */
+    --ink-3:#8a857c;       /* 英文对照 */
+    --line:#e5e1d8;        /* 细线 */
+    --accent:#b08d57;      /* 极小面积点缀（<8%）：细线/徽章 */
+    --accent-ink:#8a6f45;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Songti SC","Noto Serif SC","Noto Serif CJK SC","STSong","SimSun",serif;
+    background:var(--bg);color:var(--ink);
+    overflow:hidden;user-select:none;cursor:default;
+  }
+  body.can-advance{cursor:pointer;}
+
+  #stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;}
+
+  /* ---------- 主面板 ---------- */
+  #panel{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;
+    padding:9vh 8vw 16vh;
+    transition:opacity .5s ease;
+    overflow-y:auto;scrollbar-width:none;
+  }
+  #panel::-webkit-scrollbar{display:none;}
+  #panel.fade-out{opacity:0;}
+
+  .scene-wrap{width:100%;max-width:36em;margin:auto 0;}
+
+  .badge{
+    display:inline-block;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.68rem;letter-spacing:.3em;text-indent:.3em;
+    color:var(--accent-ink);
+    border:1px solid var(--accent);border-radius:2em;
+    padding:.45em 1.3em;margin-bottom:2.6em;
+  }
+  .body-zh{
+    font-size:clamp(1.05rem,2.6vw,1.22rem);
+    line-height:2.2;letter-spacing:.06em;
+    white-space:pre-line;
+  }
+  .body-en{
+    margin-top:1.6em;
+    font-family:Georgia,"Times New Roman",serif;
+    font-style:italic;
+    font-size:clamp(.82rem,1.9vw,.95rem);
+    line-height:1.9;letter-spacing:.02em;
+    color:var(--ink-3);
+    white-space:pre-line;
+  }
+  /* 科学注释：小字 + 左标线 */
+  .sci-notes{margin-top:2.6em;display:flex;flex-direction:column;gap:1.4em;}
+  .sci-note{
+    border-left:2px solid var(--accent);padding-left:1.2em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(.74rem,1.8vw,.84rem);line-height:2;letter-spacing:.05em;
+  }
+  .sci-note .n-zh{color:var(--ink-2);}
+  .sci-note .n-en{color:var(--ink-3);margin-top:.5em;font-size:.92em;line-height:1.9;}
+  .sci-note .n-tag{
+    display:block;font-size:.62rem;letter-spacing:.3em;
+    color:var(--accent-ink);margin-bottom:.5em;
+  }
+
+  .caption{
+    margin-top:2.4em;text-align:center;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.8rem;letter-spacing:.3em;text-indent:.3em;opacity:.5;
+  }
+
+  /* ---------- 对照页 ---------- */
+  .cmp-head{text-align:center;margin-bottom:2.4em;}
+  .cmp-title{font-size:1.15rem;letter-spacing:.22em;text-indent:.22em;}
+  .cmp-sub{margin-top:.6em;font-family:Georgia,serif;font-style:italic;font-size:.82rem;color:var(--ink-3);letter-spacing:.08em;}
+  .cmp-list{width:100%;display:flex;flex-direction:column;}
+  .cmp-item{border-top:1px solid var(--line);padding:1.5em 0 1.7em;}
+  .cmp-dim{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.72rem;letter-spacing:.26em;color:var(--accent-ink);
+    margin-bottom:1.1em;
+  }
+  .cmp-cols{display:grid;grid-template-columns:1fr 1fr;gap:1.8em;}
+  .cmp-cell .lab{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.6rem;letter-spacing:.24em;color:var(--ink-3);margin-bottom:.55em;
+  }
+  .cmp-cell .t-zh{font-size:.9rem;line-height:2;letter-spacing:.03em;white-space:pre-line;}
+  .cmp-cell .t-en{margin-top:.4em;font-family:Georgia,serif;font-style:italic;font-size:.74rem;line-height:1.85;color:var(--ink-3);white-space:pre-line;}
+  .cmp-why{
+    margin-top:1.2em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.78rem;line-height:2;color:var(--ink-2);
+  }
+  .cmp-why .wy-tag{
+    display:inline-block;font-size:.6rem;letter-spacing:.24em;text-indent:.24em;
+    color:var(--accent-ink);border:1px solid var(--accent);border-radius:2em;
+    padding:.2em .8em;margin-right:.9em;vertical-align:.1em;
+  }
+  .cmp-why .wy-en{
+    display:block;margin-top:.4em;font-family:Georgia,serif;font-style:italic;
+    font-size:.72rem;line-height:1.8;color:var(--ink-3);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    display:inline-block;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.88rem;letter-spacing:.3em;text-indent:.3em;
+    padding:.9em 2.2em;border-radius:2em;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    cursor:pointer;transition:border-color .3s,background .3s;
+  }
+  .btn:hover{border-color:var(--accent);background:var(--bg-soft);}
+  .btn.primary{border-color:var(--ink);}
+  .btn-row{display:flex;gap:1em;flex-wrap:wrap;justify-content:center;}
+
+  /* ---------- 主页面（入口）：左文右人 · 大空间 ---------- */
+  .scene-wrap.home{
+    max-width:76em;
+    display:grid;grid-template-columns:1.15fr 1fr;
+    align-items:center;gap:5vw;
+    text-align:left;
+  }
+  .home-left .site-title{
+    font-size:clamp(2rem,5.2vw,3.1rem);font-weight:700;
+    letter-spacing:.24em;text-indent:.24em;margin-bottom:.5em;
+  }
+  .home-left .site-title-en{
+    font-family:Georgia,serif;font-style:italic;
+    font-size:clamp(.9rem,2.1vw,1.05rem);color:var(--ink-3);
+    letter-spacing:.16em;margin-bottom:2.6em;
+  }
+  .home-left .home-desc{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(.86rem,2vw,.98rem);
+    line-height:2.2;letter-spacing:.08em;color:var(--ink-2);
+    white-space:pre-line;margin-bottom:3em;
+  }
+  .home-left .home-desc .en{
+    display:block;margin-top:1em;
+    font-family:Georgia,serif;font-style:italic;
+    font-size:.82em;letter-spacing:.04em;color:var(--ink-3);text-indent:0;
+  }
+  /* 人物区：无边框 · 按图集原生比例（1400×950）· 雪碧图自带地面投影 */
+  .home-right{display:flex;flex-direction:column;align-items:center;}
+  #character-slot{
+    position:relative;
+    width:min(44vw,58vh,540px);
+    aspect-ratio:1400/950;
+    cursor:pointer;
+    transition:transform .5s cubic-bezier(.22,.8,.3,1);
+  }
+  #character-slot:hover{transform:translateY(-6px);}
+  #character-slot glass-figure{width:100%;height:100%;display:block;}
+  .char-dedication{
+    margin-top:1.4em;text-align:center;
+    font-size:.92rem;letter-spacing:.34em;text-indent:.34em;color:var(--ink-2);
+  }
+  .char-dedication .ded-en{
+    display:block;margin-top:.6em;text-indent:0;letter-spacing:.14em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.66rem;color:var(--ink-3);
+  }
+  .char-hint{
+    margin-top:1.6em;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.74rem;letter-spacing:.3em;text-indent:.3em;color:var(--ink-3);
+  }
+  .char-hint .en{
+    display:block;margin-top:.5em;text-indent:0;letter-spacing:.06em;
+    font-family:Georgia,serif;font-style:italic;font-size:.85em;color:var(--ink-3);
+  }
+
+  /* ---------- 浮层：疾病短介 ---------- */
+  #intro-overlay{
+    position:fixed;inset:0;z-index:40;
+    background:rgba(255,255,255,.96);
+    display:none;align-items:center;justify-content:center;
+    padding:6vh 7vw;animation:ovIn .4s ease;
+  }
+  #intro-overlay.show{display:flex;}
+  @keyframes ovIn{from{opacity:0;}to{opacity:1;}}
+  .intro-card{
+    max-width:34em;width:100%;
+    border:1px solid var(--line);border-radius:14px;
+    padding:3em 2.6em;background:#fff;
+    max-height:86vh;overflow-y:auto;scrollbar-width:none;
+  }
+  .intro-card::-webkit-scrollbar{display:none;}
+  .intro-card .intro-dedi{
+    text-align:center;
+    font-size:.78rem;letter-spacing:.2em;text-indent:.2em;color:var(--ink-3);
+    border-bottom:1px solid var(--line);padding-bottom:1.6em;margin-bottom:1.8em;
+  }
+  .intro-card h2{
+    font-size:1.25rem;letter-spacing:.2em;text-indent:.2em;text-align:center;
+    margin-bottom:.6em;
+  }
+  .intro-card .h2-en{
+    text-align:center;font-family:Georgia,serif;font-style:italic;
+    font-size:.85rem;color:var(--ink-3);margin-bottom:2em;
+  }
+  .intro-card .p-zh{font-size:.98rem;line-height:2.2;letter-spacing:.05em;white-space:pre-line;}
+  .intro-card .p-en{
+    margin-top:1.2em;font-family:Georgia,serif;font-style:italic;
+    font-size:.85rem;line-height:1.9;color:var(--ink-3);white-space:pre-line;
+  }
+  .intro-card .btn-row{margin-top:2.4em;}
+
+  /* ---------- 浮层：科学页 ---------- */
+  #science-overlay{
+    position:fixed;inset:0;z-index:50;
+    background:#fff;display:none;overflow-y:auto;
+    padding:8vh 8vw 10vh;animation:ovIn .5s ease;
+    scrollbar-width:thin;
+  }
+  #science-overlay.show{display:block;}
+  #science-overlay .inner{max-width:44em;margin:0 auto;}
+  #science-overlay h2{
+    font-size:1.5rem;letter-spacing:.2em;text-align:center;margin-bottom:.5em;
+  }
+  #science-overlay .h2-en{
+    text-align:center;font-family:Georgia,serif;font-style:italic;
+    font-size:.9rem;color:var(--ink-3);margin-bottom:3em;
+  }
+  #science-overlay h3{
+    font-size:1.02rem;letter-spacing:.14em;margin:2.6em 0 1em;
+    color:var(--accent-ink);
+    border-bottom:1px solid var(--line);padding-bottom:.6em;
+  }
+  #science-overlay .s-zh{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.92rem;line-height:2.1;letter-spacing:.04em;color:var(--ink);
+    white-space:pre-line;
+  }
+  #science-overlay .s-en{
+    margin-top:.9em;font-family:Georgia,serif;
+    font-size:.84rem;line-height:1.9;color:var(--ink-3);white-space:pre-line;
+  }
+  #science-overlay .refs{
+    margin-top:3em;padding-top:1.5em;border-top:1px solid var(--line);
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.76rem;line-height:2.1;color:var(--ink-3);
+  }
+  #science-overlay .close-row{text-align:center;margin-top:3.5em;}
+
+  /* ---------- 提示 & 静音 ---------- */
+  #hint{
+    position:absolute;bottom:3.6vh;left:0;right:0;
+    text-align:center;pointer-events:none;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.72rem;letter-spacing:.4em;text-indent:.4em;
+    color:var(--ink-2);opacity:0;transition:opacity .8s ease;
+  }
+  #hint.show{opacity:.55;}
+  #mute{
+    position:fixed;top:16px;right:16px;z-index:60;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:.72rem;letter-spacing:.18em;text-indent:.18em;
+    color:var(--ink-2);background:#fff;
+    border:1px solid var(--line);border-radius:2em;
+    padding:.5em 1.2em;cursor:pointer;opacity:.7;transition:border-color .3s;
+  }
+  #mute:hover{border-color:var(--accent);}
+
+  /* ---------- 终问页 ---------- */
+  .final-q{justify-content:center;text-align:center;}
+  .final-q .q-zh{
+    font-size:clamp(1.15rem,3.4vw,1.5rem);
+    line-height:2.5;letter-spacing:.14em;white-space:pre-line;
+  }
+  .final-q .q-en{
+    margin-top:1.8em;font-family:Georgia,serif;font-style:italic;
+    font-size:clamp(.85rem,2.1vw,1rem);line-height:2.1;color:var(--ink-3);
+    white-space:pre-line;
+  }
+  .final-q .btn-row{margin-top:3.2em;}
+
+  @media (max-width:760px){
+    #panel{padding:8vh 7vw 15vh;}
+    .intro-card{padding:2.2em 1.6em;}
+    .cmp-cols{grid-template-columns:1fr;gap:1.2em;}
+    .scene-wrap.home{grid-template-columns:1fr;gap:2em;text-align:center;}
+    .home-left .site-title{margin-bottom:.35em;}
+    .home-left .site-title-en{margin-bottom:1.6em;}
+    .home-left .home-desc{margin-bottom:2.2em;}
+    .home-left .home-desc .en{display:inline;}
+    #character-slot{width:min(80vw,52vh);}
+  }
+</style>
+</head>
+<body data-page-node-id="LKbT6A7FyddWy7BnCbQgGt">
+<div id="stage" data-page-node-id="ay2ND0L5RCJ4lnXeQ2RjqT">
+  <div id="panel" data-page-node-id="DHihOVdsTBhKB31xGWLexB"></div>
+  <div id="hint" data-page-node-id="2gGaPD8QKbUys07b5bocju">轻触 · 继续 <span style="opacity:.6" data-page-node-id="PnjjURJIJYhkQGEUVBy21L">Tap to continue</span></div>
+  <button id="mute" onclick="toggleMute(event)" data-page-node-id="HG7JTaoz3hWWloycA8NGJg">♪ 音乐 开</button>
+</div>
+
+<!-- 疾病短介浮层 -->
+<div id="intro-overlay" data-page-node-id="rIX0QpPHgQE4U8LfoTCTIA">
+  <div class="intro-card" data-page-node-id="RFlhLRlIY7ebzTuNHSU9vl">
+    <div class="intro-dedi" data-page-node-id="dedi0000000000000000001">「珍惜每一束光」—— 致罕见病病友</div>
+    <h2 data-page-node-id="bh5gstOVkpwDxi4AJ93hDh">关于 EPP</h2>
+    <div class="h2-en" data-page-node-id="X2LGpiADxDLiYzx9XyXOFT">About Erythropoietic Protoporphyria</div>
+    <div class="p-zh" data-page-node-id="mZd5YoNXaHr7Blqznt8i8I">红细胞生成性原卟啉症（erythropoietic protoporphyria, EPP）是一种罕见的遗传性疾病。患者皮肤中积聚的原卟啉 IX（protoporphyrin IX）会被 400–410nm 的蓝紫可见光激活，引发剧烈的光毒性灼痛——即使在日常的阳光下。
+
+请注意：致病的是可见光，不是紫外线。因此普通防晒霜无法防护这一波段。与 EPP 共同生活的人，终其一生都在重新安排自己与光线的关系——而这完全可以被妥帖地安排，就像你接下来将看到的那场婚礼。</div>
+    <div class="p-en" data-page-node-id="riSvs7VOWAn0nRcpmo34H0">Erythropoietic protoporphyria (EPP) is a rare inherited disorder. Protoporphyrin IX accumulated in the skin is activated by blue-violet visible light (400–410 nm), triggering severe phototoxic burning — even in everyday sunlight.
+
+Note: the harmful band is visible light, not ultraviolet. Conventional sunscreen cannot block it. People living with EPP spend a lifetime renegotiating their relationship with light — and it can be arranged with care, as in the wedding you are about to see.</div>
+    <div class="btn-row" data-page-node-id="yHTl0S0r6xJPDpk6vVXVqr">
+      <button class="btn" onclick="openScience(event)" data-page-node-id="xocxhUT8GKNrH1Ff716OiB">阅读完整科学论述 · Full Science</button>
+      <button class="btn primary" onclick="closeIntro(event)" data-page-node-id="JJpBUZ6HTDuzEScykzuK8B">继续 · Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- 科学页浮层 -->
+<div id="science-overlay" data-page-node-id="OMI7auJsXWwE3PSaq10AAC">
+  <div class="inner" data-page-node-id="97OFrk2KAz9TssJFmp4eh9">
+    <h2 data-page-node-id="q6Xbqu4N0mTscW9IMqU01E">EPP：科学论述</h2>
+    <div class="h2-en" data-page-node-id="dl7mGSJj1v6bgigDVC5uxT">Erythropoietic Protoporphyria — A Scientific Overview</div>
+
+    <h3 data-page-node-id="BGSMq7TrNrQDvTJOIA8SqD">一 · 疾病定义 Definition</h3>
+    <div class="s-zh" data-page-node-id="Tir3AR4W1ajqv88npBEBIM">红细胞生成性原卟啉症（erythropoietic protoporphyria, EPP）是一种遗传性卟啉代谢异常疾病。血红素生物合成途径中的关键酶——亚铁螯合酶（ferrochelatase, FECH）——活性不足，导致原卟啉 IX（protoporphyrin IX, PPIX）在红细胞、血浆与皮肤真皮血管内皮中积聚。EPP 通常在童年期（约 3–5 岁）即出现首发症状。</div>
+    <div class="s-en" data-page-node-id="OuBHF9mJlubasnXgYEiOL9">Erythropoietic protoporphyria (EPP) is an inherited disorder of heme metabolism. Reduced activity of ferrochelatase (FECH), a key enzyme in the heme biosynthetic pathway, causes protoporphyrin IX (PPIX) to accumulate in erythrocytes, plasma, and the dermal microvasculature. First symptoms typically appear in childhood (around age 3–5).</div>
+
+    <h3 data-page-node-id="vsWPzQeB6wTQUyOjWpmwWV">二 · 光毒性机制 Phototoxic Mechanism</h3>
+    <div class="s-zh" data-page-node-id="EJffDTvHFsKEZCJ1pS6AA7">PPIX 的吸收峰位于 400–410nm 的蓝紫可见光波段，即索雷带（Soret band）。需要特别指出：致病光谱是可见光，而非紫外线。PPIX 吸收光子后进入激发态，经能量转移产生单线态氧（singlet oxygen）与活性氧自由基（reactive oxygen species, ROS），引发皮肤光毒性反应（phototoxic reaction）——剧烈的灼烧样疼痛属神经性疼痛，可持续数天，且对常规镇痛药物（包括阿片类）反应有限。寻常防晒霜的防护波段为紫外线，不能阻隔 400–410nm 可见光，因此无法有效防护。</div>
+    <div class="s-en" data-page-node-id="JSHDEspBwsGnZqofhYNU8r">The absorption maximum of PPIX lies in the blue-violet visible band at 400–410 nm — the Soret band. Critically, the phototoxic spectrum is visible light, not ultraviolet. Upon photon absorption, PPIX enters an excited state and generates singlet oxygen and reactive oxygen species (ROS), producing a cutaneous phototoxic reaction: severe burning pain of neuropathic character lasting days, with limited response to conventional analgesics including opioids. Ordinary sunscreens protect against UV, not this visible band, and therefore provide no effective protection.</div>
+
+    <h3 data-page-node-id="YvKOk8RNSC85q7E6fnlYCs">三 · 遗传与人群 Genetics &amp; Epidemiology</h3>
+    <div class="s-zh" data-page-node-id="YZXlFWslm20W7t7io1CUPD">EPP 主要由 FECH 基因突变合并低表达等位基因（c.315-48T>C）共同导致。该低表达等位基因在东亚人群中的携带率约为 32–43%（欧洲人群约 9%）。EPP 患病率约为 1/100,000–200,000；欧盟境内患者不足 10,000 人。</div>
+    <div class="s-en" data-page-node-id="3UiKcfDHJppyj8hVpD6GGz">EPP results from FECH pathogenic variants in trans with the low-expression allele (c.315-48T>C), carried by an estimated 32–43% of East Asian populations (~9% of Europeans). Prevalence is approximately 1:100,000–200,000, with fewer than 10,000 patients across the European Union.</div>
+
+    <h3 data-page-node-id="0Ll4s6TOqtT7pr7enxb1tD">四 · 系统性并发症 Systemic Complications</h3>
+    <div class="s-zh" data-page-node-id="kl1rn3VV2ZTuEFhzLKhIdD">长期避光导致维生素 D 缺乏，需终身监测与补充。约 22% 的患者有胆结石病史；1–4% 的患者发生肝胆并发症（急性胆汁淤积乃至肝衰竭），需专科随访。</div>
+    <div class="s-en" data-page-node-id="iU1who7GtALAhPrkMigFl3">Chronic light avoidance leads to vitamin D deficiency, requiring lifelong monitoring and supplementation. Gallstones occur in ~22% of patients; hepatobiliary complications (acute cholestasis and, rarely, liver failure) affect 1–4%.</div>
+
+    <h3 data-page-node-id="QXe7Xx6qPpyQZZAevGPpuk">五 · 管理与治疗 Management &amp; Treatment</h3>
+    <div class="s-zh" data-page-node-id="KY0IChbZcbvIXz7bAFKqDu">基础管理：物理遮护（长袖衣物、手套、宽檐帽）、环境光管理（可见光过滤窗膜、避开日间强光时段）、维生素 D 补充与定期监测（红细胞原卟啉、肝功能、铁代谢）。
+
+药物治疗：阿法诺肽（afamelanotide，商品名 Scenesse®）为黑皮质素 1 受体（MC1-R）激动剂，通过促进真黑色素（eumelanin）合成增加无痛光暴露时间；16mg 皮下植入，每 2 个月一次。欧洲药品管理局（EMA）于 2014 年 10 月在特殊条件下推荐上市，美国 FDA 于 2019 年批准，澳大利亚 TGA 于 2020 年批准。新型口服疗法 dersimelagon（MT-7117）正处于临床试验阶段。</div>
+    <div class="s-en" data-page-node-id="EfWZwIamXQjnnVnTJruDcs">Foundational management: physical barriers (long sleeves, gloves, wide-brimmed hats), environmental light management (visible-light-filtering window films; scheduling around daylight), vitamin D supplementation, and regular monitoring (erythrocyte porphyrin, liver function, iron studies).
+
+Pharmacotherapy: afamelanotide (Scenesse®), a melanocortin-1 receptor (MC1-R) agonist that increases eumelanin synthesis and pain-free light exposure; a 16 mg subcutaneous implant administered every two months. Recommended by EMA under exceptional circumstances in October 2014; approved by the US FDA in 2019 and by Australia's TGA in 2020. The oral agent dersimelagon (MT-7117) is under clinical investigation.</div>
+
+    <h3 data-page-node-id="cA55PcUvT1CuP0qZF0EPTW">六 · 主要文献与来源 References</h3>
+    <div class="refs" data-page-node-id="b7WB4htDR8DJVz6Zm7D3IW">
+      · GeneReviews®: Erythropoietic Protoporphyria（NCBI Bookshelf）<br data-page-node-id="aPZuhEcdBY0s5u4ZAEIM2m">
+      · Nature (2021) <i data-page-node-id="iAQBYmNtmsIJuzB0F6mRqw">European Journal of Human Genetics</i>: EPP time-to-prodrome 研究（含 Balwani 等流行病学与基因型数据）<br data-page-node-id="Qn9IywOj27jiRuR7vIXMDf">
+      · EMA 新闻稿：Scenesse recommended for rare disease that causes intolerance to sunlight（2014-10-24, EMA/638997/2014）<br data-page-node-id="kLUwYSPNgDZolTcJE9tpkD">
+      · FDA 处方信息：SCENESSE® (afamelanotide) implant, Initial U.S. Approval: 2019（2022 修订版）<br data-page-node-id="oqUXdmPxofqWJamN75UNRh">
+      · Orphanet Journal of Rare Diseases (2023): Current trials in erythropoietic protoporphyria<br data-page-node-id="oLjG302hjWp4KSF5Dzr6X7">
+      · 人民网海南频道（2020）：博鳌乐城先行区引进 SCENESSE® 报道<br data-page-node-id="zX0PfQVzipXjhSK9oi3Kqh">
+      · 诺华 EPP 患者自述《No longer living in fear》
+    </div>
+    <div class="close-row" data-page-node-id="0nNrq0PM9fN91JoJCbJZBT">
+      <button class="btn primary" onclick="closeScience(event)" data-page-node-id="IUjZoVCCmxqZdwPTUcCnzL">返回 · Back</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   《同一个婚礼 · The Same Wedding》 v4 —— 纯白 · 双语 · 两幕
+   结构：主页面(人物) → 前言 → 第一幕(正午×6) → 幕间
+         → 第二幕(星火×9) → 对照页 → 终问页；科学页为独立浮层
+   玻璃人形：glass-figure 雪碧图查看器，构建时内联运行时与图集（自包含单文件）
+   ========================================================= */
+
+/* ---------- 玻璃人形（雪碧图 360° 查看器，构建时注入图集） ---------- */
+function bindCharacterTap(root){
+  const gf = root.querySelector("glass-figure");
+  if(gf) gf.addEventListener("figuretap", openIntro);
+}
+
+/* ---------- 音乐（WebAudio 合成，克制氛围） ---------- */
+const CHORDS = {
+  warm:   {f:[130.81,196.00,246.94,329.63], type:"sine", g:.038},  // 第一幕 · 正午
+  evening:{f:[110.00,138.59,164.81,220.00], type:"sine", g:.034},  // 第二幕 · 星火
+  soft:   {f:[98.00,146.83,196.00,293.66],  type:"sine", g:.03},   // 终问
+  silent: null,
+};
+const Music = {
+  ctx:null, master:null, voices:[], mode:null, muted:false,
+  ensure(){
+    if(!this.ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return false;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(this.ctx.destination);
+    }
+    if(this.ctx.state === "suspended") this.ctx.resume();
+    return true;
+  },
+  set(mode){
+    if(mode===undefined || mode===null) return;
+    if(!this.ensure()) return;
+    if(this.mode === mode) return;
+    this.mode = mode;
+    const t = this.ctx.currentTime;
+    this.voices.forEach(v=>{
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(v.g.gain.value, t);
+      v.g.gain.linearRampToValueAtTime(0.0001, t+1.8);
+      try{ v.o.stop(t+2.0); }catch(e){}
+    });
+    this.voices = [];
+    const ch = CHORDS[mode];
+    if(ch){
+      ch.f.forEach(f=>{
+        const o = this.ctx.createOscillator();
+        o.type = ch.type;
+        o.frequency.value = f * (1 + (Math.random()-.5)*0.004);
+        const g = this.ctx.createGain();
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(this.master);
+        o.start();
+        g.gain.linearRampToValueAtTime(ch.g, t + 2.4);
+        this.voices.push({o,g});
+      });
+    }
+    if(!this.muted){
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.linearRampToValueAtTime(0.13, t + 1.2);
+    }
+  },
+  toggle(){
+    if(!this.ensure()) return false;
+    this.muted = !this.muted;
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 0.13, t + 0.6);
+    return this.muted;
+  }
+};
+function toggleMute(e){
+  e.stopPropagation();
+  const muted = Music.toggle();
+  document.getElementById("mute").textContent = muted ? "♪ 音乐 关" : "♪ 音乐 开";
+}
+
+/* ---------- 剧本（双语） ---------- */
+const SCENES = [
+  {type:"home"},
+
+  {single:true, mood:"warm", preface:true,
+   zh:"这是一场邀请。\n你将先后参加两场婚礼。\n\n第一场在正午，第二场在日落之后。\n它们的温度相同，安排不同。\n\n请留意每一处不同——\n一张请柬、一扇窗、一件礼服、一桌菜、一张照片。\n每一处不同的背后，都有一个清晰的理由。",
+   en:"This is an invitation.\nYou will attend two weddings.\n\nThe first at noon; the second after sundown.\nSame warmth, different arrangements.\n\nWatch for every difference —\nan invitation, a window, a gown, a menu, a photograph.\nBehind each difference lies a clear reason.",
+   caption:"建议佩戴耳机 · Recommended with headphones"},
+
+  /* ---- 第一幕 · 午后的草坪婚礼 ---- */
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 2:00 · 2:00 PM",
+   zh:"下午两点，阳光落在草地上。白色拱门立在尽头，座椅排成弧线，鲜花缀在椅背之间。你从树影里走出来，融入人群。\n\n这里的一切，都按照同一个前提设计：\n阳光，是可以尽情享用的东西。",
+   en:"At two in the afternoon, sunlight rests on the lawn. A white arch waits at the far end; chairs curve around it, flowers tucked between their folds. You step out of the tree shade and into the crowd.\n\nEverything here is designed around one premise:\nthat sunlight is something to be enjoyed without calculation."},
+
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 2:10 · 2:10 PM",
+   zh:"白色折叠椅在你身下轻轻作响。没有人挑有树荫的位置，没有人看一眼遮阳棚——来宾随意落座，扇子摇得懒洋洋。\n\n没有人需要为这场阳光做任何安排。\n除了欣赏它。",
+   en:"The white folding chair creaks softly beneath you. No one hunts for a shaded seat, no one glances at the awnings — guests sit wherever they like, fanning themselves lazily.\n\nNo arrangement needs to be made for this sunlight.\nBeyond enjoying it."},
+
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 2:30 · 2:30 PM",
+   zh:"新人并肩站在拱门下。阳光从他们身后照过来，把誓言镀成金色。\n\n「我愿意」落在草地上，\n像午后本身一样自然。",
+   en:"The couple stands beneath the arch, the sun behind them turning their vows to gold.\n\n\u201cI do\u201d falls on the grass,\nas natural as the afternoon itself."},
+
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 2:50 · 2:50 PM",
+   zh:"草坪上摆开自助长桌。沙拉在阳光下泛着水光，香槟杯里的气泡一路升向天空。\n\n宾客人手一盘，在烈日下谈笑——\n在这片草地上，阳光从来不是需要商量的对象。",
+   en:"Buffet tables stretch across the lawn. Salad glistens in the sun; champagne bubbles rise all the way to the sky.\n\nGuests eat and talk under the open sky —\non this lawn, sunlight has never been a thing to negotiate with."},
+
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 3:30 · 3:30 PM",
+   zh:"摄影师看了一眼表，满意地点头：三点半，光线开始倾斜，正好给每张脸镀上金边。\n\n他追着光跑，新娘追着光转。\n在这场婚礼上，光线本身就是被邀请的贵宾。",
+   en:"The photographer checks his watch and nods with satisfaction: half past three, the light begins to slant, gilding every face in gold.\n\nHe chases the light; the bride turns toward it.\nAt this wedding, light itself is the guest of honour."},
+
+  {single:true, mood:"warm", badge:"第一幕 · Act I ｜ 下午 4:00 · 4:00 PM",
+   zh:"散场时，相册已经攒满了阳光——逆光的、侧光的、笑出金边的。\n\n这一天会被记作一个明亮的日子，\n理所当然地。",
+   en:"By the time the guests leave, the album is already full of sunlight — backlit, sidelit, every laugh rimmed in gold.\n\nThis day will be remembered as a bright one,\nas a matter of course."},
+
+  /* ---- 幕间：请柬（第一处不同） ---- */
+  {single:true, mood:"silent", interlude:true,
+   zh:"几个月后，你收到另一份请柬。\n\n同一对新人的喜讯——却有一点不同，\n第一眼就能看见：\n\n仪式时间，印在日落之后。",
+   en:"Some months later, another invitation arrives.\n\nThe same couple, the same joy — with one difference you can see at a glance:\n\nthe ceremony is printed after sundown."},
+
+  {single:true, mood:"silent", interlude:true,
+   zh:"请柬里还附了一页说明，坦率地写着「为什么是傍晚」：\n因为新人中有一位，与一种惧光疾病共同生活了很多年。\n\n它不是被隐瞒的隐私，\n而是被郑重安排的事项。\n\n随附的回执上，还印着当天到场的光线须知。",
+   en:"Inside is a page explaining, plainly, \u201cwhy at dusk\u201d:\none of the couple has lived for many years with a light-sensitive condition.\n\nIt is not a hidden secret,\nbut a matter carefully arranged.\n\nThe RSVP card carries a printed note on lighting for the day."},
+
+  /* ---- 第二幕 · 同一场婚礼，星火时辰 ---- */
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 7:00 · 7:00 PM",
+   zh:"日落之后，你走进另一座庭院。没有正午的太阳，只有暖色的串灯，一盏一盏，在暮色里安静地亮起来。\n\n门口立着一张小小的说明卡，与请柬上那页说明遥遥呼应：\n今晚的每一点光，都是挑选过的。",
+   en:"After sunset, you step into another garden. No noon sun — only warm string lights, brightening quietly one by one in the dusk.\n\nA small card stands at the entrance, echoing the page inside the invitation:\nevery bit of light tonight has been chosen.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"EPP 的致病光谱是 400–410nm 的蓝紫可见光（索雷带，Soret band），而非紫外线。将仪式安排在日落后，是最基础也最有效的光防护。",
+     en:"The phototoxic spectrum of EPP is blue-violet visible light at 400–410 nm (the Soret band) — not ultraviolet. Scheduling ceremonies after sunset is the most fundamental and effective photoprotection."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 7:15 · 7:15 PM",
+   zh:"仪式区设在室内庭院。落地玻璃上贴了一层几乎看不见的薄膜——它把会灼痛的那一段光，安静地留在窗外，其余的暖光被请了进来。\n\n没有一块告示牌，没有一句警告。\n保护，被做成了看不见的样子。",
+   en:"The ceremony is set in an indoor courtyard. An almost invisible film lines the floor-to-ceiling glass — it quietly keeps the painful band of light outside, and lets the rest of the warmth in.\n\nNo signboards, no spoken warnings.\nProtection, given an invisible shape.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"可见光过滤薄膜可选择性地阻隔 400–410nm 波段（已有专为卟啉症患者设计的窗膜产品），在不明显改变室内亮度与色温的情况下完成防护。",
+     en:"Visible-light-filtering films selectively block the 400–410 nm band (products designed for porphyria patients exist), protecting without noticeably changing indoor brightness or colour temperature."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 7:30 · 7:30 PM",
+   zh:"串灯与蜡烛负责今晚的照明。暖色的光落在桌布上、酒杯里、每个人的睫毛上。\n\n没有人觉得光「不够亮」——\n只是这明亮里，恰好不含那一段会疼的波长。",
+   en:"String lights and candles keep the evening. Warm light settles on the tablecloths, in the glasses, on every lash.\n\nNo one finds it \u201ctoo dim\u201d —\nthis brightness simply lacks the band of wavelengths that hurts.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"蜡烛、白炽灯与暖色 LED 的光谱中，短波蓝紫成分占比极低——这正是暖光「看起来暖」的原因；对 EPP 而言，它们恰是安全的光源。",
+     en:"Candles, incandescent lamps and warm LEDs contain very little short-wavelength blue-violet — which is why they look warm, and happen to make them safe light sources for EPP."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 7:45 · 7:45 PM",
+   zh:"宾客陆续入座。新娘的礼服是长袖的，袖口一直扣到腕间；伴侣为她递上一副蕾丝手套——那不是遮挡，是坦然：今晚，不需要向任何人解释自己。\n\n有几位来宾也戴着宽檐帽，像出席正午婚礼那样自然。",
+   en:"Guests take their seats. The bride's gown is long-sleeved, cuffs fastened to the wrist; her partner hands her a pair of lace gloves — not concealment, but ease: tonight there is no one to explain anything to.\n\nA few guests wear wide-brimmed hats too, as naturally as they would at a noon ceremony.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"长袖衣物、手套与宽檐帽能直接阻断致病波段抵达皮肤。对 EPP 患者而言，这是日常，而非特殊。",
+     en:"Long sleeves, gloves and wide-brimmed hats directly block the harmful band from reaching the skin. For people with EPP, this is everyday life — nothing exceptional."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 8:00 · 8:00 PM",
+   zh:"串灯下，两位新人交换誓言。\n\n他们把「无论疾病还是健康」念得很慢——\n因为这两个词，他们真的懂。",
+   en:"Under the string lights, the couple exchanges vows.\n\nThey read \u201cin sickness and in health\u201d slowly —\nbecause those are words they truly understand."},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 8:15 · 8:15 PM",
+   zh:"晚宴开席。长桌移进室内，烛光取代了天光，座位悄悄避开了每一扇玻璃。\n\n菜单与任何一场婚礼无异——\n因为这场病，从来不在餐桌上。",
+   en:"Dinner is served. Long tables move indoors, candlelight replaces daylight, and seats quietly avoid every pane of glass.\n\nThe menu is like any wedding's —\nbecause this condition was never at the table.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"EPP 由皮肤中的光敏物质引起，与急性肝卟啉症（acute hepatic porphyrias）不同，不存在饮食诱因——菜单无需为患者做任何妥协。",
+     en:"EPP arises from photosensitizers in the skin; unlike the acute hepatic porphyrias, it has no dietary triggers — the menu need not be compromised for the patient."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 8:30 · 8:30 PM",
+   zh:"摄影师今晚不追逐落日。他把镜头对准串灯下的人像、烛光里的侧脸、玻璃上映出的暖色。\n\n相册依然会攒满光——\n只是那光，不再需要谁去承受。",
+   en:"Tonight the photographer does not chase the sun. He turns his lens to portraits under the string lights, profiles in candle glow, warm colours reflected in the glass.\n\nThe album will still be full of light —\nonly no one has to suffer for it.",
+   notes:[{
+     tag:"科学注释 · Note",
+     zh:"日落前的低角度阳光仍富含 400–410nm 蓝紫光；对 EPP 患者而言，「黄金时刻」并不金色。",
+     en:"Low-angle sunlight before sunset is still rich in 400–410 nm blue-violet light; for a person with EPP, the golden hour is not gold."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 8:45 · 8:45 PM",
+   zh:"舞池旁有一间挂着「凉爽休息室」小牌的房间，里面备着冷毛巾和软垫——万一皮肤传来刺痛的前兆，谁都可以进去坐一会儿，没有人会多问。\n\n这些准备，早在几个月前就开始了：规律的治疗、定期的随访、维生素 D 的补充。它们不在任何一张照片里，却在今晚的每一盏灯里。",
+   en:"Beside the dance floor is a small room marked \u201cCooling Room\u201d, stocked with cold towels and cushions — should a tingling warning arrive in the skin, anyone may sit there a while, and no one will ask why.\n\nThese preparations began months ago: regular treatment, scheduled follow-ups, vitamin D supplementation. They appear in none of the photographs, yet live inside every lamp tonight.",
+   notes:[
+   {
+     tag:"科学注释 · Note",
+     zh:"阿法诺肽（afamelanotide，商品名 Scenesse®）为皮下植入剂，每 2 个月一次，通过促进真黑色素合成延长无痛光暴露时间；EMA 于 2014 年、FDA 于 2019 年批准。在重要活动前保持规律治疗，是常见的做法。",
+     en:"Afamelanotide (Scenesse®) is a subcutaneous implant administered every two months; by stimulating eumelanin synthesis it extends pain-free light tolerance. Approved by EMA in 2014 and the FDA in 2019. Maintaining regular treatment ahead of major events is common practice."
+   },
+   {
+     tag:"科学注释 · Note",
+     zh:"长期避光会导致维生素 D 缺乏，需终身补充与定期监测——「星火时辰」的生活有其必须管理的成本，而管理本身就是日常的一部分。",
+     en:"Chronic light avoidance causes vitamin D deficiency, requiring lifelong supplementation and monitoring — a life lived by lamplight carries costs that must be managed, and managing them is simply part of the routine."
+   }]},
+
+  {single:true, mood:"evening", badge:"第二幕 · Act II ｜ 晚上 9:00 · 9:00 PM",
+   zh:"室内的舞池亮起来了。暖光，低语，第一支舞。\n\n这场婚礼不会被称作「不得不如此」的婚礼。\n它是被郑重设计过的、属于他们的时辰。\n\n同样的爱，另一种成全。",
+   en:"The indoor dance floor brightens. Warm light, low voices, the first dance.\n\nNo one would call this a wedding of concessions.\nIt is an hour designed with care — entirely theirs.\n\nThe same love, another way to honour it."},
+
+  /* ---- 对照页 ---- */
+  {type:"compare", mood:"silent", badge:"对照 · Comparison"},
+
+  /* ---- 终问页 ---- */
+  {type:"ending"},
+];
+
+/* ---------- 对照页数据 ---------- */
+const CMP = [
+  {dim:"时刻 · Timing",
+   aZh:"正午的直射阳光", aEn:"Direct noon sunlight",
+   bZh:"日落之后的星火时辰", bEn:"The hour after sundown",
+   whyZh:"致病波段位于太阳光谱的蓝紫可见光部分（400–410nm）。日落之后，它不是被挡住了，而是自然消失了——把仪式放进黑暗降临之后，是最彻底的防护。",
+   whyEn:"The phototoxic band lies in the blue-violet visible part of sunlight (400–410 nm). After sunset it is not blocked — it simply ceases to exist. Placing the ceremony after dark is the most complete protection there is."},
+  {dim:"场地 · Venue",
+   aZh:"开阔草坪，四面临光", aEn:"An open lawn, light on every side",
+   bZh:"室内庭院，玻璃贴可见光过滤薄膜", bEn:"An indoor courtyard, glass lined with filtering film",
+   whyZh:"玻璃与滤膜能物理阻隔致病波段，同时不明显改变亮度与色温。防护被做成「看不见」的形状，宾客便无需时时刻刻想起它。",
+   whyEn:"Glass and film physically block the harmful band without noticeably changing brightness or colour temperature. Protection given an invisible shape spares everyone from being reminded of it every moment."},
+  {dim:"灯光 · Lighting",
+   aZh:"天光为主，未经挑选", aEn:"Daylight, unchosen",
+   bZh:"暖色串灯与烛光", bEn:"Warm string lights and candles",
+   whyZh:"暖色光源的蓝紫波段占比极低——这正是它「看起来暖」的由来，也恰好是它安全的由来。安全与美感，在光谱上原本就是同一件事。",
+   whyEn:"Warm light sources carry very little blue-violet — which is why they look warm, and why they happen to be safe. Safety and beauty are, on the spectrum, the same fact."},
+  {dim:"着装 · Dress",
+   aZh:"无特别要求", aEn:"No special requirements",
+   bZh:"长袖礼服、蕾丝手套、宽檐帽——皆入时装", bEn:"Long sleeves, lace gloves, wide hats — worn as style",
+   whyZh:"织物是最可靠、最可控的物理遮护。当遮护成为礼服的一部分，它就不再是限制，而是造型。",
+   whyEn:"Fabric is the most reliable and controllable physical barrier. Once protection becomes part of the gown, it is no longer a restriction — it is a look."},
+  {dim:"餐饮 · Menu",
+   aZh:"阳光下的自助长桌", aEn:"A buffet table under the sun",
+   bZh:"室内烛光晚宴——菜单照常", bEn:"An indoor candlelit dinner — menu unchanged",
+   whyZh:"EPP 的病灶在皮肤对光的反应，不在饮食。与急性肝卟啉症不同，它没有饮食诱因——所以「不同」落在座位与光线上，而非餐盘里。",
+   whyEn:"EPP lives in the skin's reaction to light, not in food. Unlike the acute hepatic porphyrias it has no dietary triggers — so the difference falls on seats and lighting, not on the plate."},
+  {dim:"摄影 · Photography",
+   aZh:"追逐黄金时刻的金边人像", aEn:"Portraits rimmed in the golden hour",
+   bZh:"暮色与灯串下的人像", bEn:"Portraits by dusk and lamplight",
+   whyZh:"日落前的低角度阳光仍富含 400–410nm 蓝紫光——「黄金时刻」对 EPP 患者并不金色。但美的光源从来不止一种。",
+   whyEn:"Low-angle sunlight before sunset is still rich in 400–410 nm blue-violet — the golden hour is not gold for a person with EPP. But beauty has never depended on a single source of light."},
+  {dim:"宾客的知情 · Communication",
+   aZh:"无需知情，也无从知情", aEn:"Nothing to know, nothing to tell",
+   bZh:"请柬坦率说明＋现场光线提示卡", bEn:"A plain page in the invitation + lighting cards on site",
+   whyZh:"把差异公开，配合才会成为默契而非临场的尴尬；宾客知道「为什么」，体贴才有了落点。坦率本身，就是一种保护。",
+   whyEn:"Differences spoken openly turn cooperation into instinct rather than improvisation; when guests know the \u201cwhy\u201d, their thoughtfulness has somewhere to land. Candour is itself a form of protection."},
+  {dim:"医疗准备 · Preparation",
+   aZh:"不需要", aEn:"Not required",
+   bZh:"提前开始的规律治疗、凉爽休息室、终身的维生素 D 监测", bEn:"Regular treatment begun early, a cooling room, lifelong vitamin D monitoring",
+   whyZh:"把风险从「当天」挪到「之前」，是慢性病患者参加庆典的核心逻辑：前驱症状出现时有退路，光耐受在数月前就开始储备。庆典的从容，来自日常的管理。",
+   whyEn:"Moving risk from the day itself to the months before is the core logic of attending life's celebrations with a chronic condition: an escape route for warning symptoms, light tolerance built up in advance. The ease of the celebration is borrowed from the discipline of the everyday."},
+];
+
+/* ---------- 渲染引擎 ---------- */
+const panel = document.getElementById("panel");
+const hint = document.getElementById("hint");
+
+let idx = 0, lock = false, canClick = false;
+
+function esc(s){return s;}
+
+function noteHTML(n){
+  return `<div class="sci-note">
+    <span class="n-tag">${esc(n.tag)}</span>
+    <div class="n-zh">${esc(n.zh)}</div>
+    <div class="n-en">${esc(n.en)}</div>
+  </div>`;
+}
+
+function renderCompare(p){
+  panel.innerHTML = `
+    <div class="scene-wrap">
+      ${p.badge?`<div class="badge">${esc(p.badge)}</div>`:""}
+      <div class="cmp-head">
+        <div class="cmp-title">两场婚礼，逐项对照</div>
+        <div class="cmp-sub">Two Weddings, Compared — Every Difference Has a Reason</div>
+      </div>
+      <div class="cmp-list">
+        ${CMP.map(c=>`
+          <div class="cmp-item">
+            <div class="cmp-dim">${esc(c.dim)}</div>
+            <div class="cmp-cols">
+              <div class="cmp-cell">
+                <div class="lab">第一幕 · 正午 · Act I</div>
+                <div class="t-zh">${esc(c.aZh)}</div>
+                <div class="t-en">${esc(c.aEn)}</div>
+              </div>
+              <div class="cmp-cell">
+                <div class="lab">第二幕 · 星火 · Act II</div>
+                <div class="t-zh">${esc(c.bZh)}</div>
+                <div class="t-en">${esc(c.bEn)}</div>
+              </div>
+            </div>
+            <div class="cmp-why"><span class="wy-tag">为何 · Why</span>${esc(c.whyZh)}<span class="wy-en">${esc(c.whyEn)}</span></div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+}
+
+function renderPanel(p){
+  panel.innerHTML = `
+    <div class="scene-wrap">
+      ${p.badge?`<div class="badge">${esc(p.badge)}</div>`:""}
+      ${p.zh?`<div class="body-zh">${esc(p.zh)}</div>`:""}
+      ${p.en?`<div class="body-en">${esc(p.en)}</div>`:""}
+      ${p.notes?`<div class="sci-notes">${p.notes.map(noteHTML).join("")}</div>`:""}
+      ${p.caption?`<div class="caption">${esc(p.caption)}</div>`:""}
+      ${p.preface?`<div style="text-align:center;margin-top:2.6em"><button class="btn primary" onclick="goNext(event)">进入婚礼 · Enter</button></div>`:""}
+    </div>`;
+}
+
+function showPanel(p){
+  lock = true; canClick = false;
+  hint.classList.remove("show");
+  panel.classList.add("fade-out");
+  setTimeout(()=>{
+    panel.classList.remove("fade-out");
+    if(p.type === "home") return renderHome();
+    if(p.type === "ending") return renderEnding();
+    if(p.type === "compare") renderCompare(p); else renderPanel(p);
+    Music.set(p.mood);
+    setTimeout(()=>{
+      lock = false;
+      canClick = true;
+      setTimeout(()=>{ if(canClick) hint.classList.add("show"); }, 1200);
+    }, 120);
+  }, 500);
+}
+
+function renderHome(){
+  panel.innerHTML = `
+    <div class="scene-wrap home">
+      <div class="home-left">
+        <div class="site-title">同一个婚礼</div>
+        <div class="site-title-en">The Same Wedding</div>
+        <div class="home-desc">一场关于光线与疾病的叙事体验。\n两场婚礼，两个时辰——每一处不同的背后，都有一个清晰的理由。<span class="en">An interactive narrative about light, illness, and the many ways to honour a promise.</span></div>
+        <button class="btn primary" onclick="goNext(event)">开始体验 · Begin</button>
+      </div>
+
+      <div class="home-right">
+        <!-- ===== 玻璃人形 · 雪碧图 360° 查看器 =====
+             图集: figure_sheet.webp（8 帧，1400×950/帧，2列×4行）
+             拖动=旋转（换帧），轻点=figuretap 事件 → 弹出 EPP 介绍
+             更换图集：替换文件后调用 loadCharacter(sheetURL) -->
+        <div id="character-slot" title="轻触了解 EPP">
+          <glass-figure fit="contain" speed="900" alt="玻璃质感的人形雕塑，微微低头，双手捧着一簇暖光"></glass-figure>
+        </div>
+        <div class="char-dedication">珍惜每一束光<span class="ded-en">致罕见病病友 · 脆弱而珍贵</span></div>
+        <div class="char-hint">拖动旋转 · 轻触了解 EPP<span class="en">Drag to rotate · Tap to learn about EPP</span></div>
+      </div>
+    </div>`;
+  bindCharacterTap(panel);
+  Music.set("silent");
+  lock = false;
+}
+
+function renderEnding(){
+  panel.innerHTML = `
+    <div class="scene-wrap final-q">
+      <div class="q-zh">同一场婚礼——\n有人在正午，有人在星火。\n\n同一份爱，有无数种郑重的方式。</div>
+      <div class="q-en">The same wedding —\nsome at noon, some by lamplight.\n\nOne love, many ways to honour it.</div>
+      <div class="btn-row">
+        <button class="btn" onclick="openScience(event)">了解科学与 EPP · The Science</button>
+        <button class="btn primary" onclick="restart(event)">重新体验 · Again</button>
+      </div>
+    </div>`;
+  Music.set("soft");
+  lock = false;
+}
+
+/* ---------- 浮层控制 ---------- */
+function openIntro(e){
+  if(e) e.stopPropagation();
+  document.getElementById("intro-overlay").classList.add("show");
+}
+function closeIntro(e){
+  if(e) e.stopPropagation();
+  document.getElementById("intro-overlay").classList.remove("show");
+}
+function openScience(e){
+  if(e) e.stopPropagation();
+  document.getElementById("science-overlay").classList.add("show");
+}
+function closeScience(e){
+  if(e) e.stopPropagation();
+  document.getElementById("science-overlay").classList.remove("show");
+}
+
+/* ---------- 玻璃人形 Hook ---------- */
+function loadCharacter(sheetURL){
+  /* 更换雪碧图图集时使用（8 帧，1400×950/帧，2列×4行） */
+  const gf = document.querySelector("#character-slot glass-figure");
+  if(gf) gf.setAttribute("src", sheetURL);
+}
+
+/* ---------- 推进 ---------- */
+function goNext(e){
+  if(e) e.stopPropagation();
+  if(lock) return;
+  idx++; play();
+}
+function play(){
+  const p = SCENES[idx];
+  if(!p) return;
+  showPanel(p);
+}
+function restart(e){
+  if(e) e.stopPropagation();
+  closeScience(); closeIntro();
+  idx = 0; play();
+}
+
+/* 输入 */
+document.getElementById("stage").addEventListener("click", ()=>{ if(canClick && !lock) goNext(); });
+document.addEventListener("keydown", e=>{
+  if(["Space","Enter","ArrowRight","ArrowDown"].includes(e.code)){
+    e.preventDefault();
+    if(canClick && !lock) goNext();
+  }
+});
+
+play();
+</script>
+</body>
+</html>
